@@ -5,6 +5,17 @@
   composer = "William Lupinacci"
 }
 
+% ==========================================
+% --- ADJUSTABLE VOLUME KNOBS FOR DRUMS ---
+% ==========================================
+drumIntroMax = #0.4 % Max volume for Bars 1-5
+drumIntroMin = #0.0  % Min volume for Bars 1-5
+
+drumBarSixMax = #0.3 % Max volume for Bar 6 (The 6-note burst)
+drumBarSixMin = #0.0  % Min volume for Bar 6
+% ==========================================
+
+
 % --- Layout and Page Formatting ---
 \paper {
   top-margin = 15\mm
@@ -59,12 +70,13 @@ rightHand = {
   \ottava #1
   
   \set Staff.midiInstrument = #"trumpet"
-  \set Staff.midiMaximumVolume = #0.7
-  \set Staff.midiMinimumVolume = #0.0
+  \set Staff.midiMaximumVolume = #0.85 % <--- VOLUME BOOSTED 20%
+  \set Staff.midiMinimumVolume = #0.2  % <--- Floor raised to punch through \ppp
   
   <<
     {
-      f''8\ppp\staccatissimo\marcato^\markup { \box \bold "Open Trumpet 1 + DX7" } f'8\tenuto\marcato g''8\staccatissimo\marcato 
+      % Duration markers restored, but using \accent instead of \marcato
+      f''8\ppp\staccatissimo\accent^\markup { \box \bold "Open Trumpet 1 + DX7" } f'8\tenuto\accent g''8\staccatissimo\accent 
       bes'16\tenuto( c''16\staccato) e''16\tenuto( f''16\staccato) 
       des''16\tenuto( d''16\staccato) f''16\tenuto( e''16\staccato) 
       g''16\tenuto( c''16\staccato) bes'16\tenuto( g'16\staccato) r2. r8 |
@@ -72,10 +84,10 @@ rightHand = {
     \tag #'midi {
       \new Staff {
         \set Staff.midiInstrument = #"electric piano 2"
-        \set Staff.midiMaximumVolume = #0.7
-        \set Staff.midiMinimumVolume = #0.0
+        \set Staff.midiMaximumVolume = #0.85 % <--- VOLUME BOOSTED 20%
+        \set Staff.midiMinimumVolume = #0.2
         
-        f''8\ppp\staccatissimo\marcato f'8\tenuto\marcato g''8\staccatissimo\marcato 
+        f''8\ppp\staccatissimo\accent f'8\tenuto\accent g''8\staccatissimo\accent 
         bes16\tenuto( c'16\staccato) e'16\tenuto( f'16\staccato) 
         des'16\tenuto( d'16\staccato) f'16\tenuto( e'16\staccato) 
         g'16\tenuto( c'16\staccato) bes16\tenuto( g16\staccato) r2. r8 |
@@ -157,10 +169,10 @@ leftHand = {
   \set Staff.midiInstrument = #"electric piano 1"
   
   % Bar 1: Ascending C-G-B, Octave up B-D, landing on A (eighth note) with a hard quarter rest!
-  c'8\p\<^\markup { \box \bold "Rhodes" } g'8 b'8 b''8\f d'''8 a''8 r4 |
+  c'8\p^\markup { \box \bold "Rhodes" } g'8 b'8 b''8 d'''8 a''8 r4 |
   
   % Bar 2: Starting C#, expanding upwards, cascading down, and dropping to C# (half-step approach from above)!
-  cis'8\mf aes'8 f''8 dis'''8 cis'''8 gis''8 f''8 cis''8 |
+  cis'8 aes'8 f''8 dis'''8 cis'''8 gis''8 f''8 cis''8 |
   
   % Bar 3 (Original Bar 1 - The Crash)
   <c'~ e'~ gis'>4.\ppp\< <c' e'~ g'~>4. <b e'~ g'>8 <bes e'>8\p |
@@ -178,12 +190,13 @@ leftHand = {
   \set Staff.shortInstrumentName = #"Op.Trp.2+DX7"
   
   \set Staff.midiInstrument = #"trumpet"
-  \set Staff.midiMaximumVolume = #0.7
-  \set Staff.midiMinimumVolume = #0.0
+  \set Staff.midiMaximumVolume = #0.85 % <--- VOLUME BOOSTED 20%
+  \set Staff.midiMinimumVolume = #0.2
   
   <<
     {
-      f'8\ppp\staccatissimo\marcato^\markup { \box \bold "Open Trumpet 2 + DX7" } f8\tenuto\marcato g'8\staccatissimo\marcato 
+      % Duration markers restored, but using \accent instead of \marcato
+      f'8\ppp\staccatissimo\accent^\markup { \box \bold "Open Trumpet 2 + DX7" } f8\tenuto\accent g'8\staccatissimo\accent 
       bes16\tenuto( c'16\staccato) e'16\tenuto( f'16\staccato) 
       des'16\tenuto( d'16\staccato) f'16\tenuto( e'16\staccato) 
       g'16\tenuto( c'16\staccato) bes16\tenuto( g16\staccato) r2. r8 |
@@ -191,10 +204,10 @@ leftHand = {
     \tag #'midi {
       \new Staff {
         \set Staff.midiInstrument = #"electric piano 2"
-        \set Staff.midiMaximumVolume = #0.7
-        \set Staff.midiMinimumVolume = #0.0
+        \set Staff.midiMaximumVolume = #0.85 % <--- VOLUME BOOSTED 20%
+        \set Staff.midiMinimumVolume = #0.2
         
-        f'8\ppp\staccatissimo\marcato f8\tenuto\marcato g'8\staccatissimo\marcato 
+        f'8\ppp\staccatissimo\accent f8\tenuto\accent g'8\staccatissimo\accent 
         bes16\tenuto( c'16\staccato) e'16\tenuto( f'16\staccato) 
         des'16\tenuto( d'16\staccato) f'16\tenuto( e'16\staccato) 
         g'16\tenuto( c'16\staccato) bes16\tenuto( g16\staccato) r2. r8 |
@@ -242,8 +255,9 @@ drumPart = \drummode {
   \set DrumStaff.instrumentName = #"Drums"
   \set DrumStaff.shortInstrumentName = #"Dr."
   
-  \set DrumStaff.midiMaximumVolume = #0.12
-  \set DrumStaff.midiMinimumVolume = #0.0
+  % Apply Bars 1-5 Knobs!
+  \set DrumStaff.midiMaximumVolume = \drumIntroMax
+  \set DrumStaff.midiMinimumVolume = \drumIntroMin
   
   \time 4/4
   
@@ -258,24 +272,36 @@ drumPart = \drummode {
     { r2 r8 tomh8\ff tommh8 toml8 }
   >> |
   
-  % Bar 4 & 5: Tense silence, ending in two massive stick clicks!
-  R1 |
-  r2 hhc4\fff hhc4 |
+  % Bar 4: Ride cymbal mapping to the 4 ascending notes in the right hand!
+  cymr4\mp\< cymr4 cymr4 cymr4\mf |
   
-  % Bar 6 (8/4): The massive snare fill that cuts out early for total silence!
+  % Bar 5: A massive 4-beat cymbal swell (Hi-hats removed)
+  \tag #'print {
+    cymc1:32\fermata\mp\<^\markup { \italic "sticks alt." } |
+  }
+  \tag #'midi {
+    % Exactly 9 alternating 16th notes, cutting off early to leave the back half of the measure dead silent!
+    cymc16\mp\< cyms cymc cyms  cymc cyms cymc cyms  cymc16\f r16 r8 r4 |
+  }
+  
+  % Bar 6 (8/4): 3 beats of silence, a 6-note burst, then 3.5 beats of dead silence!
   \time 8/4
-  sn8\ff sn8 sn8 
-  sn16 sn16 sn16 sn16  sn16 sn16 sn16 sn16  sn16 sn16 sn16 sn16 
-  \tuplet 3/2 { sn8 sn8 sn8 } 
-  sn8 r2 |
+  
+  % Apply Bar 6 Knobs!
+  \set DrumStaff.midiMaximumVolume = \drumBarSixMax
+  \set DrumStaff.midiMinimumVolume = \drumBarSixMin
+  
+  r2.\! sn16\ff sn16 sn16 sn16  sn16 sn16 r8 r2. |
   
   \time 4/4
   
   \set DrumStaff.midiMaximumVolume = #0.2
   \set DrumStaff.midiMinimumVolume = #0.1
   
+  % --- ACCIDENTALLY DELETED THESE TWO BARS LAST TIME. THEY ARE RESTORED HERE: ---
   <cymc hhc>4\f hhc4\mf hhc4 hhc4 |
   hhc4 hhc4 hhc4 hhc4 |
+  % -------------------------------------------------------------------------------
   
   \set DrumStaff.midiMaximumVolume = #0.2
   \set DrumStaff.midiMinimumVolume = #0.1
@@ -287,7 +313,7 @@ drumPart = \drummode {
         {
           <cymc hhc>4\f^\markup { \italic "Crash 1st x only" } hhc4\mf hhc4 hhc4 | 
           hhc4 hhc4 hhc4 r8 hhc8\mf |
-          hhc4 hhc4 hhc4 hhc4 |
+          <cymc hhc>4\f^\markup { \italic "Crash 1st x only" } hhc4\mf hhc4 hhc4 | % <--- Crash on bar 3
           hhc4 hhc4 r2 | 
         }
         \\
@@ -308,7 +334,7 @@ drumPart = \drummode {
       {
         <cymc hhc>4\f hhc4\mf hhc4 hhc4 | 
         hhc4 hhc4 hhc4 r8 hhc8\mf |
-        hhc4 hhc4 hhc4 hhc4 |
+        <cymc hhc>4\f hhc4\mf hhc4 hhc4 | % <--- Crash on bar 3 (1st pass only)
         hhc4 hhc4 r2 | 
       }
       \\
@@ -326,7 +352,7 @@ drumPart = \drummode {
         {
           hhc4\mf hhc4\mf hhc4 hhc4 | 
           hhc4 hhc4 hhc4 r8 hhc8\mf |
-          hhc4 hhc4 hhc4 hhc4 |
+          hhc4\mf hhc4\mf hhc4 hhc4 | % <--- No crash on bar 3 for repeats
           hhc4 hhc4 r2 | 
         }
         \\
