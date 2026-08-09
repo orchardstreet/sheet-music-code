@@ -8,14 +8,17 @@
 % ==========================================
 % --- ADJUSTABLE VOLUME KNOBS ---
 % ==========================================
-rhodesIntroMax = #0.55 % Max volume for Rhodes (Bars 1-2 only)
-rhodesIntroMin = #0.0 % Min volume for Rhodes (Bars 1-2 only)
+rhodesIntroMax = #0.5 % Max volume for Rhodes (Bars 1-2 only)
+rhodesIntroMin = #0.2 % Min volume for Rhodes (Bars 1-2 only)
 
 drumIntroMax = #0.2 % Max volume for Drums (Bars 1-5)
 drumIntroMin = #0.0 % Min volume for Drums (Bars 1-5)
 
-drumBarSixMax = #0.3 % Max volume for Drums (Bar 6 burst)
-drumBarSixMin = #0.0 % Min volume for Drums (Bar 6 burst)
+drumBarSixMax = #0.15 % Max volume for Drums (Bar 6 burst)
+drumBarSixMin = #0.0  % Min volume for Drums (Bar 6 burst)
+
+sweepBarSixMax = #0.5 % Max volume for Trumpet+DX7 Sweep (Bar 6)
+sweepBarSixMin = #0.2  % Min volume for Trumpet+DX7 Sweep (Bar 6)
 % ==========================================
 
 
@@ -73,8 +76,8 @@ rightHand = {
   \ottava #1
   
   \set Staff.midiInstrument = #"trumpet"
-  \set Staff.midiMaximumVolume = #0.85 % <--- VOLUME BOOSTED 20%
-  \set Staff.midiMinimumVolume = #0.2  % <--- Floor raised to punch through \ppp
+  \set Staff.midiMaximumVolume = \sweepBarSixMax
+  \set Staff.midiMinimumVolume = \sweepBarSixMin
   
   <<
     {
@@ -87,8 +90,8 @@ rightHand = {
     \tag #'midi {
       \new Staff {
         \set Staff.midiInstrument = #"electric piano 2"
-        \set Staff.midiMaximumVolume = #0.85 % <--- VOLUME BOOSTED 20%
-        \set Staff.midiMinimumVolume = #0.2
+        \set Staff.midiMaximumVolume = \sweepBarSixMax
+        \set Staff.midiMinimumVolume = \sweepBarSixMin
         
         f''8\ppp\staccatissimo\accent f'8\tenuto\accent g''8\staccatissimo\accent 
         bes16\tenuto( c'16\staccato) e'16\tenuto( f'16\staccato) 
@@ -215,8 +218,8 @@ leftHand = {
   \set Staff.shortInstrumentName = #"Op.Trp.2+DX7"
   
   \set Staff.midiInstrument = #"trumpet"
-  \set Staff.midiMaximumVolume = #0.85 % <--- VOLUME BOOSTED 20%
-  \set Staff.midiMinimumVolume = #0.2
+  \set Staff.midiMaximumVolume = \sweepBarSixMax
+  \set Staff.midiMinimumVolume = \sweepBarSixMin
   
   <<
     {
@@ -229,8 +232,8 @@ leftHand = {
     \tag #'midi {
       \new Staff {
         \set Staff.midiInstrument = #"electric piano 2"
-        \set Staff.midiMaximumVolume = #0.85 % <--- VOLUME BOOSTED 20%
-        \set Staff.midiMinimumVolume = #0.2
+        \set Staff.midiMaximumVolume = \sweepBarSixMax
+        \set Staff.midiMinimumVolume = \sweepBarSixMin
         
         f'8\ppp\staccatissimo\accent f8\tenuto\accent g'8\staccatissimo\accent 
         bes16\tenuto( c'16\staccato) e'16\tenuto( f'16\staccato) 
