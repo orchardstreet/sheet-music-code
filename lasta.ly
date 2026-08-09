@@ -6,13 +6,16 @@
 }
 
 % ==========================================
-% --- ADJUSTABLE VOLUME KNOBS FOR DRUMS ---
+% --- ADJUSTABLE VOLUME KNOBS ---
 % ==========================================
-drumIntroMax = #0.4 % Max volume for Bars 1-5
-drumIntroMin = #0.0  % Min volume for Bars 1-5
+rhodesIntroMax = #0.7 % Max volume for Rhodes (Bars 1-2 only)
+rhodesIntroMin = #0.2 % Min volume for Rhodes (Bars 1-2 only)
 
-drumBarSixMax = #0.3 % Max volume for Bar 6 (The 6-note burst)
-drumBarSixMin = #0.0  % Min volume for Bar 6
+drumIntroMax = #0.2 % Max volume for Drums (Bars 1-5)
+drumIntroMin = #0.0 % Min volume for Drums (Bars 1-5)
+
+drumBarSixMax = #0.3 % Max volume for Drums (Bar 6 burst)
+drumBarSixMin = #0.0 % Min volume for Drums (Bar 6 burst)
 % ==========================================
 
 
@@ -43,14 +46,14 @@ rightHand = {
   \set Staff.midiMinimumVolume = #0.0
   
   % Establish the exact BPM at the very start of the track
-  \tempo 4 = 100 
+  \tempo 4 = 90 
   
   % Bar 1 & 2 (Intro) - Now played on Rhodes!
   R1 |
   R1 |
   
-  % Bar 3 (Original Bar 1 - The Crash) - Just the word to set the mood!
-  \tempo "Creepy"
+  % Bar 3 (Original Bar 1 - The Crash) - Jumps up to 100 BPM on the hit!
+  \tempo "Creepy" 4 = 100
   gis'4.\mp\<^\markup { \box \bold "Muted Trumpet" } g'4. e'4\mf |
   
   % Bar 4
@@ -105,6 +108,7 @@ rightHand = {
   \set Staff.shortInstrumentName = #"Rho."
   \set Staff.midiInstrument = #"electric piano 1"
   
+  % RESTORE FULL VOLUME FOR THE FUNK SECTION!
   \set Staff.midiMaximumVolume = #1.0
   \set Staff.midiMinimumVolume = #0.2
   
@@ -138,19 +142,28 @@ clavinetPart = {
   
   \time 4/4
   
+  % Explicitly set BOTH Staff and Voice to Clavinet before the drop!
   \set Staff.midiInstrument = #"clavinet"
+  \set midiInstrument = #"clavinet"
   \set Staff.midiMaximumVolume = #0.35 
   \set Staff.midiMinimumVolume = #0.0
   
   << 
     { 
-      s4. bes,4.\staccato bes,8\staccato bes,8\staccato 
+      % Voice 2 (Main Voice stays awake!)
+      \voiceTwo 
+      g1\ff^\markup { \box \bold "Clavinet" } 
     } 
-    \\ 
-    { g,1\ff^\markup { \box \bold "Clavinet" } } 
-  >> | 
+    \new Voice { 
+      % Manually injecting the plucks over top
+      \voiceOne 
+      \set midiInstrument = #"clavinet"
+      s4. bes4.\staccato bes8\staccato bes8\staccato 
+    } 
+  >> \oneVoice | 
 
-  g,4\staccato ges8\tenuto g8\staccato des8\tenuto d8\staccato bes,8\tenuto b,8\staccato |
+  % Main voice effortlessly continues into Bar 8. No amnesia!
+  g4\staccato ges'8\tenuto g'8\staccato des'8\tenuto d'8\staccato bes8\tenuto b8\staccato |
   
   \repeat volta 4 {
     g8\pp\staccato d'8\staccato <f' bes'>8\staccato g8\staccato d'8\staccato <f' bes'>8\staccato d'8\staccato g8\staccato |
@@ -166,16 +179,28 @@ leftHand = {
 
   \set Staff.instrumentName = #"Rhodes" 
   \set Staff.shortInstrumentName = #"Rho."
+  
+  % Set both Staff and Voice initially to Rhodes
   \set Staff.midiInstrument = #"electric piano 1"
+  \set midiInstrument = #"electric piano 1"
   
-  % Bar 1: Ascending C-G-B, Octave up B-D, landing on A (eighth note) with a hard quarter rest!
-  c'8\p^\markup { \box \bold "Rhodes" } g'8 b'8 b''8 d'''8 a''8 r4 |
+  % Apply Rhodes Knobs FOR BARS 1 & 2 ONLY!
+  \set Staff.midiMaximumVolume = \rhodesIntroMax
+  \set Staff.midiMinimumVolume = \rhodesIntroMin
   
-  % Bar 2: Starting C#, expanding upwards, cascading down, and dropping to C# (half-step approach from above)!
-  cis'8 aes'8 f''8 dis'''8 cis'''8 gis''8 f''8 cis''8 |
+  % Bar 1: Ascending C-G-B, Octave up B-D, landing on an eighth note. 
+  % Pedal stays active through the first eighth rest, and cuts off exactly on the second eighth rest!
+  c'8\p\sustainOn^\markup { \box \bold "Rhodes" } g'8 b'8 b''8 d'''8 a''8 r8 r8\sustainOff |
   
-  % Bar 3 (Original Bar 1 - The Crash)
-  <c'~ e'~ gis'>4.\ppp\< <c' e'~ g'~>4. <b e'~ g'>8 <bes e'>8\p |
+  % Bar 2: Starting C#, expanding upwards, cascading down, and dropping to C#
+  cis'8\sustainOn aes'8 f''8 dis'''8 cis'''8 gis''8 f''8 cis''8 |
+  
+  % Restore normal track dynamic range right on the crash!
+  \set Staff.midiMaximumVolume = #1.0
+  \set Staff.midiMinimumVolume = #0.2
+  
+  % Bar 3 (Original Bar 1 - The Crash) - Pedal drops right on the downbeat!
+  <c'~ e'~ gis'>4.\ppp\<\sustainOff <c' e'~ g'~>4. <b e'~ g'>8 <bes e'>8\p |
   
   % Bar 4
   a'4\ppp\<( a4)~ <a c'>4~ <a c' ees'>4~ |
@@ -225,27 +250,43 @@ leftHand = {
   \set Staff.midiMaximumVolume = #1.0
   \set Staff.midiMinimumVolume = #0.5
   
+  % PERMANENTLY FORCE MAIN VOICE TO BASS
+  \set Staff.midiInstrument = #"electric bass (finger)"
+  \set midiInstrument = #"electric bass (finger)"
+  
   << 
     { 
-      \set Staff.midiInstrument = #"electric bass (finger)"
+      % Main Voice stays awake to hold the whole note!
+      \voiceTwo 
+      g,1\fff_\markup { \box \bold "Electric Bass" } 
+    } 
+    \new Voice { 
+      % Manually injecting the plucks
+      \voiceOne 
+      \set midiInstrument = #"electric bass (finger)"
       s4. bes,4.\staccato bes,8\staccato bes,8\staccato 
     } 
-    \\ 
-    { g,1\fff_\markup { \box \bold "Electric Bass" } } 
-  >> | 
+  >> \oneVoice | 
 
+  % Main voice smoothly continues to Bar 8
   g,4\staccato ges8\tenuto g8\staccato des8\tenuto d8\staccato bes,8\tenuto b,8\staccato |
   
   \repeat volta 4 {
-    \set Staff.midiInstrument = #"electric bass (finger)"
-    
     bes,4\fff\staccato bes,8( g,4.) c8 d8\staccato |
     g,8\staccato g,8\staccato bes,8\staccato bes,8\staccato c8\staccato c8\staccato des8\tenuto( d8\staccato) |
     <<
-      { r4 bes,8\fff bes,4 bes,4. } 
-      \\ 
-      { bes,,1\ff } 
-    >> |
+      { 
+        % Main Voice stays awake!
+        \voiceTwo 
+        bes,,1\ff 
+      } 
+      \new Voice { 
+        \voiceOne 
+        \set midiInstrument = #"electric bass (finger)"
+        r4 bes,8\fff bes,4 bes,4. 
+      } 
+    >> \oneVoice |
+    
     g8\fff\tenuto( f8\staccato) d8\tenuto( des8\staccato) c8\tenuto( d8\staccato) bes,8\tenuto( g,8\staccato) |
   }
 }
