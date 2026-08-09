@@ -8,8 +8,8 @@
 % ==========================================
 % --- ADJUSTABLE VOLUME KNOBS ---
 % ==========================================
-rhodesIntroMax = #0.7 % Max volume for Rhodes (Bars 1-2 only)
-rhodesIntroMin = #0.2 % Min volume for Rhodes (Bars 1-2 only)
+rhodesIntroMax = #0.55 % Max volume for Rhodes (Bars 1-2 only)
+rhodesIntroMin = #0.0 % Min volume for Rhodes (Bars 1-2 only)
 
 drumIntroMax = #0.2 % Max volume for Drums (Bars 1-5)
 drumIntroMin = #0.0 % Min volume for Drums (Bars 1-5)
