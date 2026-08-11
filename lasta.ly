@@ -116,7 +116,7 @@ rightHand = {
   \set Staff.midiMinimumVolume = #0.2
   
   % Reveal the tempo marking again for the funk section
-  \tempo "Funky" 4 = 130
+  \tempo "Funky" 4 = 140
   f'4\ff^\markup { \box \bold "Rhodes" }~ <bes~ f'>4 <bes~ g'~>4 <bes f' g'>4~ | 
   << { <bes f' g'>1 } { s2.\< s4\! } >> | 
   
