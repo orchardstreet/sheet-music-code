@@ -22,13 +22,14 @@ dxGain             = #0.85   % DX7 (Bars 27-36) MIDI volume multiplier
 dxBellGain         = #0.25   % Lowered DX7 double multiplier on Bars 19-20 & 39-40
 fluteGain          = #0.85   % Flute (Bars 27-36) MIDI volume multiplier
 violinGain         = #0.66   % Violin (Bars 27-36) MIDI volume multiplier
+closerPasses       = #3      % Total plays of the Closer (Bars 37-46): 1 original + 2 repeats
 fadeFloor          = #0.05   % End-of-fade MIDI expression floor for Intro Bars 5-16
 quietFadeFloor     = #0.03   % End-of-fade MIDI expression floor for 8-beat fades (Bars 17-24, 27-34 & 37-44)
 
 global = {
   \key c \major
   \time 4/4
-  \tempo 4 = 130
+  \tempo 4 = 120
 }
 
 % Computed MIDI velocity targets (clamped safely to 0.0 - 1.0)
@@ -456,14 +457,14 @@ rhodesBellChannelMusic = {
   R1*16                    % Bars 1-16 (Intro)
   \rhodesHighBellMusic     % Bars 17-26 (Pass 1: 19-20 at rhodesBellGain, beat-2 D6 on 23-24 via magicDingGain)
   R1*10                    % Bars 27-36 (Pass 2)
-  \rhodesHighBellMusic     % Bars 37-46 (Closer: 39-40 at rhodesBellGain, beat-2 D6 on 43-44 via magicDingGain)
+  \repeat unfold #closerPasses { \rhodesHighBellMusic }   % Bars 37-46 (Closer, repeated)
 }
 
 rhodesBellChannelPedal = {
   s1*16                    % Bars 1-16
   \highBellHitsPedal       % Bars 17-26
   s1*10                    % Bars 27-36
-  \highBellHitsPedal       % Bars 37-46
+  \repeat unfold #closerPasses { \highBellHitsPedal }     % Bars 37-46 (Closer, repeated)
 }
 
 % Sustain pedal for Pass 1, Pass 2 & Closer
@@ -480,28 +481,25 @@ loopPedal = {
   s2. s8. s16\sustainOff |                               % +10
 }
 
-% Bars 17-26 & Bars 37-46 Finger Bass (written explicitly):
-% Odd bar:  4 staccato eighths, quarter rest, 1 staccato eighth + 1 eighth tied across barline
-% Even bar: tied whole note
+% Pass 1 / Closer Finger Bass (Bars 17-26 & 37-46), written explicitly.
 bassPassOneMusic = {
-  % +1-2: A
-  <a,, a,>8-. <a,, a,>8-. <a,, a,>8-. <a,, a,>8-. r4 <a,, a,>8-. <a,, a,>8~ |
+  % +1-2 (Bars 17-18 & 37-38): A, new rhythm (not staccato)
+  <a,, a,>4 r4 <a,, a,>8 r8 r8 <a,, a,>8~ |
   <a,, a,>1 |
 
-  % +3-4: E
-  <e,, e,>8-. <e,, e,>8-. <e,, e,>8-. <e,, e,>8-. r4 <e,, e,>8-. <e,, e,>8~ |
+  % +3-4 (Bars 19-20 & 39-40): E, two whole notes tied (not staccato)
+  <e,, e,>1~ |
   <e,, e,>1 |
 
-  % +5-6: A
-  <a,, a,>8-. <a,, a,>8-. <a,, a,>8-. <a,, a,>8-. r4 <a,, a,>8-. <a,, a,>8~ |
+  % +5-6 (Bars 21-22 & 41-42): A, same as Bars 17-18 (not staccato)
+  <a,, a,>4 r4 <a,, a,>8 r8 r8 <a,, a,>8~ |
   <a,, a,>1 |
 
-  % +7-8: B
-  <b,, b,>8-. <b,, b,>8-. <b,, b,>8-. <b,, b,>8-. r4 <b,, b,>8-. <b,, b,>8~ |
-  <b,, b,>1 |
+  % +7-8 (Bars 23-24 & 43-44): bass removed
+  R1*2
 
-  % +9-10: D
-  <d, d>8-. <d, d>8-. <d, d>8-. <d, d>8-. r4 <d, d>8-. <d, d>8~ |
+  % +9-10 (Bars 25-26 & 45-46): D, half, half, then whole note (not staccato)
+  <d, d>2 <d, d>2 |
   <d, d>1 |
 }
 
@@ -575,9 +573,11 @@ rhodesUpperMusic = {
   \midiTrebleGain
   \rhodesLoopMusic
 
-  % Bars 37-46: Closer - Same as Bars 17-26
-  \tag #'layout \rhodesPassOneLayout
-  \tag #'midi   \rhodesPassOneMidi
+  % Bars 37-46: Closer - Same as Bars 17-26 (played closerPasses times)
+  \repeat unfold #closerPasses {
+    \tag #'layout \rhodesPassOneLayout
+    \tag #'midi   \rhodesPassOneMidi
+  }
   \bar "|."
 }
 
@@ -609,9 +609,10 @@ rhodesLowerMusic = {
   >> \oneVoice |
   R1 \clef bass |
 
-  % 5-46: LH rests for the rest of the piece
+  % 5-46: LH rests for the rest of the piece (Bars 5-36, then the Closer passes)
   \midiBassGain
-  R1*42
+  R1*32
+  \repeat unfold #closerPasses { R1*10 }
 }
 
 rhodesUpperPedalLine = {
@@ -634,7 +635,7 @@ rhodesUpperPedalLine = {
   s2. s8. s16\sustainOff |                                 % 16
   \loopPedal                                               % 17-26
   \loopPedal                                               % 27-36
-  \loopPedal                                               % 37-46
+  \repeat unfold #closerPasses { \loopPedal }               % 37-46 (Closer, repeated)
 }
 
 rhodesLowerPedalLine = \rhodesUpperPedalLine
@@ -648,7 +649,7 @@ dxMusic = {
   \dxHighBellMusic      % Bars 17-26 (Pass 1: 19-20 at dxBellGain, beat-2 D6 on 23-24 via magicDingGain)
   \midiDxNormGain
   \rhodesLoopMusic      % Bars 27-36 (Pass 2 / Violin Section: full dxGain + 8-beat quiet fades across 27-34)
-  \dxHighBellMusic      % Bars 37-46 (Closer: 39-40 at dxBellGain, beat-2 D6 on 43-44 via magicDingGain)
+  \repeat unfold #closerPasses { \dxHighBellMusic }   % Bars 37-46 (Closer, repeated)
 }
 
 dxPedalLine = {
@@ -656,7 +657,7 @@ dxPedalLine = {
   s1*16                 % Bars 1-16
   \highBellHitsPedal    % Bars 17-26 (sustains Bars 19-20 & beat 2 of 23-24)
   \loopPedal            % Bars 27-36 (Pass 2 sustains)
-  \highBellHitsPedal    % Bars 37-46 (sustains Bars 39-40 & beat 2 of 43-44)
+  \repeat unfold #closerPasses { \highBellHitsPedal }   % Bars 37-46 (Closer, repeated)
 }
 
 % ==========================================
@@ -694,8 +695,8 @@ fluteMusic = {
   e''4 d''8 b'8 a'8 r4. |
   e''4 d''8 b'8 a'8 r4. |
 
-  % Bars 37-46: Silent across Closer
-  R1*10
+  % Bars 37-46: Silent across Closer (all passes)
+  \repeat unfold #closerPasses { R1*10 }
 }
 
 violinMusic = \fluteMusic
@@ -725,14 +726,14 @@ bassMusic = {
   % Bars 13-16: Finger Bass removed (4 bars rest)
   R1*4
 
-  % Bars 17-26: Pass 1 staccato-to-tied groove
+  % Bars 17-26: Pass 1 (new rhythm on every odd bar)
   \bassPassOneMusic
 
   % Bars 27-36: Syncopated groove across Pass 2 (with Flute/Violin)
   \bassLoopMusic
 
-  % Bars 37-46: Closer (same as Bars 17-26)
-  \bassPassOneMusic
+  % Bars 37-46: Closer (same as Bars 17-26), played closerPasses times
+  \repeat unfold #closerPasses { \bassPassOneMusic }
 }
 
 % ==========================================
@@ -771,12 +772,15 @@ drumUpper = \drummode {
     hh4 s2 hh4 |
   }
 
-  % Bar 37 (Closer start): Crash cymbal + eighth-note closed hi-hats
-  <cymc hh>8 hh8 hh8 hh8 hh8 hh8 hh8 hh8 |
+  % Bars 37-46 (Closer, repeated closerPasses times)
+  \repeat unfold #closerPasses {
+    % Bar 37 (Closer start): Crash cymbal + eighth-note closed hi-hats
+    <cymc hh>8 hh8 hh8 hh8 hh8 hh8 hh8 hh8 |
 
-  % Bars 38-46 (Closer): Closed hi-hat every eighth note (9 bars, matching Bars 17-26)
-  \repeat unfold 9 {
-    hh8 hh8 hh8 hh8 hh8 hh8 hh8 hh8 |
+    % Bars 38-46 (Closer): Closed hi-hat every eighth note (9 bars, matching Bars 17-26)
+    \repeat unfold 9 {
+      hh8 hh8 hh8 hh8 hh8 hh8 hh8 hh8 |
+    }
   }
 }
 
@@ -808,8 +812,10 @@ drumLower = \drummode {
   }
 
   % Bars 37-46 (Closer): Bass drum on beat 1, Snare on beat 3, clean ending on Bar 46 without beat-4 pickup
-  \repeat unfold 10 {
-    bd2 sn2 |
+  \repeat unfold #closerPasses {
+    \repeat unfold 10 {
+      bd2 sn2 |
+    }
   }
 }
 
