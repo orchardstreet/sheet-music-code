@@ -18,7 +18,7 @@ rhodesBoostGain     = #1.38   % Raised Treble Rhodes lead multiplier on Bars 19-
 rhodesBellGain      = #0.14   % Lowered high-octave Rhodes Treble double on Bars 19-20 & 39-40
 magicDingGain       = #0.55   % High "magical ding" (beat-2 D6 on DX7 + top Rhodes) on Bar 23 & Bar 43
 rhodesBassGain      = #1.30   % Bass-register Rhodes MIDI volume multiplier (Intro Bars 1-2)
-fingerBassGain      = #0.0    % Fingered Electric Bass MIDI volume multiplier (0.0 = muted, 1.0 = normal)
+fingerBassGain      = #1    % Fingered Electric Bass MIDI volume multiplier (0.0 = muted, 1.0 = normal)
 dxGain              = #0.85   % DX7 (Bars 27-36) MIDI volume multiplier
 dxBellGain          = #0.25   % Lowered DX7 double multiplier on Bars 19-20 & 39-40
 descendDoubledScale = #0.75   % Volume trim on descending Rhodes + DX7 doubled melody (Bars 19-20 & Closer Bars 39-40; 1.0 = unscaled)
