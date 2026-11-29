@@ -844,11 +844,8 @@ drumUpper = \drummode {
 
   % Repeat: Bars 37-46 (Closer only)
   \repeat volta #closerPasses {
-    % Bar 37 (Closer start): Crash cymbal + eighth-note closed hi-hats
-    <cymc hh>8 hh8 hh8 hh8 hh8 hh8 hh8 hh8 |
-
-    % Bars 38-46 (Closer): Closed hi-hat every eighth note (9 bars)
-    \repeat unfold 9 {
+    % Bars 37-46 (Closer): Closed hi-hat every eighth note (10 bars)
+    \repeat unfold 10 {
       hh8 hh8 hh8 hh8 hh8 hh8 hh8 hh8 |
     }
   }
