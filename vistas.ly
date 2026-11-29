@@ -776,21 +776,20 @@ bassMusic = {
   \clef "bass_8"
   \key c \major
 
-  % Bars 1-2: Audibly lowered MIDI velocity (\ppp) through Bar 4 (scaled by fingerBassGain)
-  \midiFingerBassIntroGain
-  \tag #'layout <>\ppp <a,,, a,,>8-. <a,,, a,,>8-. <a,,, a,,>8-. <a,,, a,,>8-. r4 <a,,, a,,>8-. <a,,, a,,>8-. |
-  r4 <a,,, a,,>8-. <a,,, a,,>8-. r2 |
+  % Bars 1-2: B (Bar 1 silent; enters beat 2 of Bar 2 at \ppp, 2nd note held to end of bar)
+  R1 |
+  r4 \midiFingerBassIntroGain \tag #'layout <>\ppp <b,, b,>8-. <b,, b,>8~ <b,, b,>2 |
 
-  % Bars 3-4: Remains at \ppp (last two eighth notes of Bar 4 replaced with quarter rest)
+  % Bars 3-4: F — Remains at \ppp (last two eighth notes of Bar 4 replaced with quarter rest)
   r2 r4 <f, f>8-. <f, f>8-. |
   <f,, f,>8-. <f,, f,>8-. <f, f>8-. <f, f>8-. <f,, f,>8-. <f,, f,>8-. r4 |
 
-  % Bars 5-12: Restores normal full volume (\mf) on Bar 5 entry (scaled by fingerBassGain)
+  % Bars 5-12: E - E - D - E — Restores normal full volume (\mf) on Bar 5 entry (scaled by fingerBassGain)
   r2 r4 \midiFingerBassNormGain \tag #'layout <>\mf <e,, e,>8-. <e,, e,>8-. |
   r4 <e,, e,>8-. <e,, e,>8-. r2 |
-  \bassTailRiffOct a,, a,   % Bars 7-8
-  \bassTailRiffOct g,, g,   % Bars 9-10
-  \bassTailRiffOct a,, a,   % Bars 11-12
+  \bassTailRiffOct e,, e,   % Bars 7-8:  E
+  \bassTailRiffOct d,, d,   % Bars 9-10: D
+  \bassTailRiffOct e,, e,   % Bars 11-12: E
 
   % Bars 13-16: Finger Bass removed (fermata pause on Bar 16)
   R1*3
