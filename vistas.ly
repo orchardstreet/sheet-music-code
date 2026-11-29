@@ -25,7 +25,7 @@ descendDoubledScale = #0.75   % Volume trim on descending Rhodes + DX7 doubled m
 fluteGain           = #0.85   % Flute (Bars 27-36) MIDI volume multiplier
 violinGain          = #0.5    % Violin (Bars 27-36) MIDI volume multiplier
 fermataTempo        = #60     % MIDI tempo (BPM) on Bar 16 fermata pause (60 = 2x bar length before Bar 17)
-closerPasses        = #2      % Total plays of Repeat Section (Bars 27-46, Violin to end): 1 original + 1 repeat
+closerPasses        = #2      % Total plays of Repeat Section (Bars 37-46, Closer): 1 original + 1 repeat
 fadeFloor           = #0.05   % End-of-fade MIDI expression floor for Intro Bars 5-16
 quietFadeFloor      = #0.03   % End-of-fade MIDI expression floor for 8-beat fades (Bars 17-24, 27-34 & 37-44)
 
@@ -503,8 +503,8 @@ rhodesPassOneMidi = {
 rhodesBellChannelMusic = {
   R1*16                                                  % Bars 1-16 (Intro)
   \rhodesHighBellMusic                                   % Bars 17-26 (played once)
-  \repeat volta #closerPasses {                          % Repeat: Bars 27-46 (Violin section -> end)
-    R1*10                                                % Bars 27-36 (Pass 2)
+  R1*10                                                  % Bars 27-36 (Pass 2, played once)
+  \repeat volta #closerPasses {                          % Repeat: Bars 37-46 (Closer only)
     \rhodesHighBellMusic                                 % Bars 37-46 (Closer)
   }
 }
@@ -512,8 +512,8 @@ rhodesBellChannelMusic = {
 rhodesBellChannelPedal = {
   s1*16                                                  % Bars 1-16
   \highBellHitsPedal                                     % Bars 17-26 (played once)
-  \repeat volta #closerPasses {                          % Repeat: Bars 27-46
-    s1*10                                                % Bars 27-36
+  s1*10                                                  % Bars 27-36 (played once)
+  \repeat volta #closerPasses {                          % Repeat: Bars 37-46
     \highBellHitsPedal                                   % Bars 37-46
   }
 }
@@ -620,13 +620,12 @@ rhodesUpperMusic = {
   \tag #'layout \rhodesPassOneLayout
   \tag #'midi   \rhodesPassOneMidi
 
-  % Repeat Section (Bars 27-46: Violin section through end of piece)
-  \repeat volta #closerPasses {
-    % Bars 27-36: Pass 2 / Violin Section
-    \midiTrebleGain
-    \rhodesLoopMusic
+  % Bars 27-36: Pass 2 / Violin Section (played once, NOT repeated)
+  \midiTrebleGain
+  \rhodesLoopMusic
 
-    % Bars 37-46: Closer
+  % Repeat Section (Bars 37-46: Closer only)
+  \repeat volta #closerPasses {
     \tag #'layout \rhodesPassOneLayout
     \tag #'midi   \rhodesPassOneMidi
   }
@@ -660,12 +659,15 @@ rhodesLowerMusic = {
   >> \oneVoice |
   R1 \clef bass |
 
-  % 5-46: LH rests for the rest of the piece
+  % 5-36: LH rests (played once)
   \midiBassGain
   R1*11
   R1\fermata
   R1*10                                                  % Bars 17-26 (played once)
-  \repeat volta #closerPasses { R1*20 }
+  R1*10                                                  % Bars 27-36 (played once)
+
+  % Repeat: Bars 37-46 (Closer only)
+  \repeat volta #closerPasses { R1*10 }
 }
 
 rhodesUpperPedalLine = {
@@ -687,8 +689,8 @@ rhodesUpperPedalLine = {
   s1\sustainOff\sustainOn |                                % 15
   s2. s8. s16\sustainOff |                                 % 16
   \loopPedal                                               % 17-26 (played once)
-  \repeat volta #closerPasses {                            % 27-46 (Repeat)
-    \loopPedal
+  \loopPedal                                               % 27-36 (played once)
+  \repeat volta #closerPasses {                            % 37-46 (Repeat)
     \loopPedal
   }
 }
@@ -703,9 +705,9 @@ dxMusic = {
   R1*15                 % Bars 1-15 (Intro - silent)
   R1\fermata            % Bar 16 (Fermata pause)
   \dxHighBellMusic                                       % Bars 17-26 (played once)
-  \repeat volta #closerPasses {                          % Repeat: Bars 27-46
-    \midiDxNormGain
-    \rhodesLoopMusic                                     % Bars 27-36 (Violin section)
+  \midiDxNormGain
+  \rhodesLoopMusic                                       % Bars 27-36 (Violin section, played once)
+  \repeat volta #closerPasses {                          % Repeat: Bars 37-46 (Closer only)
     \dxHighBellMusic                                     % Bars 37-46 (Closer)
   }
 }
@@ -714,8 +716,8 @@ dxPedalLine = {
   \set Staff.pedalSustainStyle = #'mixed
   s1*16                 % Bars 1-16
   \highBellHitsPedal                                     % Bars 17-26 (played once)
-  \repeat volta #closerPasses {                          % Repeat: Bars 27-46
-    \loopPedal                                           % Bars 27-36
+  \loopPedal                                             % Bars 27-36 (played once)
+  \repeat volta #closerPasses {                          % Repeat: Bars 37-46
     \highBellHitsPedal                                   % Bars 37-46
   }
 }
@@ -730,36 +732,36 @@ fluteMusic = {
   R1\fermata
   R1*10
 
-  % Repeat: Bars 27-46 (Violin/Flute section through Closer)
+  % Bars 27-36: Violin/Flute section (played once, NOT repeated)
+  % Bars 27-28: Single notes 1 octave lower
+  a'4. g'8 fis'8 e'8 d'8 e'8 |
+  a'4. e'8 d'8 e'8 b8 d'8 |
+
+  % Bar 29: First two notes short staccato; final G5 is a full quarter note slurred legato into Bar 30
+  \tag #'layout { e'8-. r4 d''8-. r4 }
+  \tag #'midi   { e'16 r16 r4 d''16 r16 r4 }
+  g''4( |
+
+  % Bar 30: Legato arrival from Bar 29 into quarter-note triplet (2 beats) + G5 eighth + rests
+  \tuplet 3/2 { fis''4) d'''4 a''4 } g''8 r8 r4 |
+
+  % Bars 31-32 (Lowered 1 octave): 8th-note run (B4->G4->D4->A4->C5->E5), down to dotted-quarter D5 (tied),
+  %             up to dotted-quarter G5, down to quarter E5, down to dotted-quarter D5 (tied into Bar 33)
+  b'8 g'8 d'8 a'8 c''8 e''8 d''4~ |
+  d''8 g''4. e''4 d''4~ |
+
+  % Bar 33 (Lowered 1 octave): Legato slur across all 3 notes (tied eighth D5, dotted-quarter B4, dotted-quarter A4), eighth rest
+  d''8( b'4. a'4.) r8 |
+
+  % Bar 34 (Lowered 1 octave): Legato slur across all 3 notes (D4 -> G4 -> D5)
+  d'4( g'4 d''2) |
+
+  % Bars 35-36 (Lowered 1 octave): 4-note phrase (E5 quarter, D5 eighth, B4 eighth, A4 eighth + dotted-quarter rest)
+  e''4 d''8 b'8 a'8 r4. |
+  e''4 d''8 b'8 a'8 r4. |
+
+  % Repeat: Bars 37-46 (Closer) - Silent
   \repeat volta #closerPasses {
-    % Bars 27-28: Single notes 1 octave lower
-    a'4. g'8 fis'8 e'8 d'8 e'8 |
-    a'4. e'8 d'8 e'8 b8 d'8 |
-
-    % Bar 29: First two notes short staccato; final G5 is a full quarter note slurred legato into Bar 30
-    \tag #'layout { e'8-. r4 d''8-. r4 }
-    \tag #'midi   { e'16 r16 r4 d''16 r16 r4 }
-    g''4( |
-
-    % Bar 30: Legato arrival from Bar 29 into quarter-note triplet (2 beats) + G5 eighth + rests
-    \tuplet 3/2 { fis''4) d'''4 a''4 } g''8 r8 r4 |
-
-    % Bars 31-32 (Lowered 1 octave): 8th-note run (B4->G4->D4->A4->C5->E5), down to dotted-quarter D5 (tied),
-    %             up to dotted-quarter G5, down to quarter E5, down to dotted-quarter D5 (tied into Bar 33)
-    b'8 g'8 d'8 a'8 c''8 e''8 d''4~ |
-    d''8 g''4. e''4 d''4~ |
-
-    % Bar 33 (Lowered 1 octave): Legato slur across all 3 notes (tied eighth D5, dotted-quarter B4, dotted-quarter A4), eighth rest
-    d''8( b'4. a'4.) r8 |
-
-    % Bar 34 (Lowered 1 octave): Legato slur across all 3 notes (D4 -> G4 -> D5)
-    d'4( g'4 d''2) |
-
-    % Bars 35-36 (Lowered 1 octave): 4-note phrase (E5 quarter, D5 eighth, B4 eighth, A4 eighth + dotted-quarter rest)
-    e''4 d''8 b'8 a'8 r4. |
-    e''4 d''8 b'8 a'8 r4. |
-
-    % Bars 37-46: Silent across Closer
     R1*10
   }
 }
@@ -794,9 +796,11 @@ bassMusic = {
   % Bars 17-26 (played once)
   \bassPassOneMusic
 
-  % Repeat: Bars 27-46 (Violin section syncopated groove -> Closer)
+  % Bars 27-36: Violin section syncopated groove (played once)
+  \bassLoopMusic
+
+  % Repeat: Bars 37-46 (Closer only)
   \repeat volta #closerPasses {
-    \bassLoopMusic
     \bassPassOneMusic
   }
 }
@@ -833,13 +837,13 @@ drumUpper = \drummode {
     hh8 hh8 hh8 hh8 hh8 hh8 hh8 hh8 |
   }
 
-  % Repeat: Bars 27-46 (Violin section hi-hat on 1 & 4 + Closer eighth-note hi-hats)
-  \repeat volta #closerPasses {
-    % Bars 27-36: Pass 2 hi-hat on beats 1 and 4 (10 bars)
-    \repeat unfold 10 {
-      hh4 s2 hh4 |
-    }
+  % Bars 27-36 (played once): Pass 2 hi-hat on beats 1 and 4 (10 bars)
+  \repeat unfold 10 {
+    hh4 s2 hh4 |
+  }
 
+  % Repeat: Bars 37-46 (Closer only)
+  \repeat volta #closerPasses {
     % Bar 37 (Closer start): Crash cymbal + eighth-note closed hi-hats
     <cymc hh>8 hh8 hh8 hh8 hh8 hh8 hh8 hh8 |
 
@@ -872,13 +876,13 @@ drumLower = \drummode {
   % Bar 26: Bass drum on beat 1, Snare pickup on beat 4
   bd2 r4 sn4 |
 
-  % Repeat: Bars 27-46
-  \repeat volta #closerPasses {
-    % Bars 27-36: Pass 2 Kick + Snare on beat 1, Snare on beat 4 (10 bars)
-    \repeat unfold 10 {
-      <bd sn>2. sn4 |
-    }
+  % Bars 27-36 (played once): Pass 2 Kick + Snare on beat 1, Snare on beat 4 (10 bars)
+  \repeat unfold 10 {
+    <bd sn>2. sn4 |
+  }
 
+  % Repeat: Bars 37-46 (Closer only)
+  \repeat volta #closerPasses {
     % Bars 37-46 (Closer): Bass drum on beat 1, Snare on beat 3 (10 bars)
     \repeat unfold 10 {
       bd2 sn2 |
