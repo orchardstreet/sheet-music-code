@@ -9,30 +9,38 @@
 % ==========================================
 % USER KNOBS (MIDI Balance & Fade)
 % ==========================================
-% 1.0 = default LilyPond velocity (90/127 ≈ 0.71). Max ceiling is ~1.41 (127/127).
-rhodesTrebleGain    = #0.40   % Treble-register Rhodes multiplier (Intro Bars 1-12 & Pass 2 Bars 27-36)
-rhodesIntroMidGain  = #0.52   % Rhodes multiplier on Bars 13-14 (louder than Bars 1-12, quieter than 15-16)
-rhodesIntroEndGain  = #0.65   % Rhodes multiplier on Bars 15-16 (louder than Bars 13-14, quieter than #0.90)
-rhodesLeadGain      = #1.10   % Treble Rhodes lead multiplier (Bars 17-26 & 37-46)
-rhodesBoostGain     = #1.38   % Raised Treble Rhodes lead multiplier on Bars 19-20, 23-24, 39-40 & 43-44
-rhodesBellGain      = #0.14   % Lowered high-octave Rhodes Treble double on Bars 19-20 & 39-40
-magicDingGain       = #0.55   % High "magical ding" (beat-2 D6 on DX7 + top Rhodes) on Bar 23 & Bar 43
-rhodesBassGain      = #1.30   % Bass-register Rhodes MIDI volume multiplier (Intro Bars 1-2)
-fingerBassGain      = #1      % Fingered Electric Bass MIDI volume multiplier (0.0 = muted, 1.0 = normal)
-dxGain              = #0.85   % DX7 (Bars 27-36) MIDI volume multiplier
-dxBellGain          = #0.25   % Lowered DX7 double multiplier on Bars 19-20 & 39-40
-descendDoubledScale = #0.75   % Volume trim on descending Rhodes + DX7 doubled melody (Bars 19-20 & Closer Bars 39-40; 1.0 = unscaled)
-fluteGain           = #0.85   % Flute (Bars 27-36) MIDI volume multiplier
-violinGain          = #0.5    % Violin (Bars 27-36) MIDI volume multiplier
-fermataTempo        = #60     % MIDI tempo (BPM) on Bar 16 fermata pause (60 = 2x bar length before Bar 17)
-closerPasses        = #2      % Total plays of Repeat Section (Bars 37-46, Closer): 1 original + 1 repeat
-fadeFloor           = #0.05   % End-of-fade MIDI expression floor for Intro Bars 5-16
-quietFadeFloor      = #0.03   % End-of-fade MIDI expression floor for 8-beat fades (Bars 17-24, 27-34 & 37-44)
+rhodesTrebleGain    = #0.40
+rhodesIntroMidGain  = #0.52
+rhodesIntroEndGain  = #0.65
+rhodesLeadGain      = #1.10
+rhodesBoostGain     = #1.38
+rhodesBellGain      = #0.14
+magicDingGain       = #0.55
+rhodesBassGain      = #1.30
+fingerBassGain      = #1
+dxGain              = #0.85
+dxBellGain          = #0.25
+descendDoubledScale = #0.75
+fluteGain           = #0.85
+violinGain          = #0.5
+fermataTempo        = #60
+closerPasses        = #2
+fadeFloor           = #0.05
+quietFadeFloor      = #0.03
 
 global = {
   \key c \major
   \time 4/4
   \tempo 4 = 120
+  \tag #'layout {
+    s1*16 \bar "||"
+    \mark \default % [A] Bar 17
+    s1*10 \bar "||"
+    \mark \default % [B] Bar 27
+    s1*10
+    \mark \default % [C] Bar 37 (Closer)
+    s1*10
+  }
   \tag #'midi {
     s1*15
     \tempo 4 = $(inexact->exact (round fermataTempo))
@@ -41,7 +49,7 @@ global = {
   }
 }
 
-% Computed MIDI velocity targets (clamped safely to 0.0 - 1.0)
+% Computed MIDI velocity targets (clamped 0.0 - 1.0)
 rhodesBaseVel          = #(/ 90.0 127.0)
 rhodesTrebleVel        = #(min 1.0 (max 0.0 (* rhodesBaseVel rhodesTrebleGain)))
 rhodesIntroMidVel      = #(min 1.0 (max 0.0 (* rhodesBaseVel rhodesIntroMidGain)))
@@ -62,23 +70,16 @@ dxBellDescendVel       = #(min 1.0 (max 0.0 (* rhodesBaseVel dxBellGain descendD
 fluteVel               = #(min 1.0 (max 0.0 (* rhodesBaseVel fluteGain)))
 violinVel              = #(min 1.0 (max 0.0 (* rhodesBaseVel violinGain)))
 
-% Linear 16-step MIDI Expression calculator (1.0 down to fadeFloor across 1 whole bar, Bars 5-16)
 #(define (fade-val step)
    (+ fadeFloor (* (- 1.0 fadeFloor) (/ (- 15.0 step) 15.0))))
 
-% Linear 32-step MIDI Expression calculator (1.0 down to quietFadeFloor across 8 full beats: beat 1 of bar 1 -> end of bar 2)
 #(define (fade-eight-quiet-val step)
    (+ quietFadeFloor (* (- 1.0 quietFadeFloor) (/ (- 31.0 step) 31.0))))
 
-% Resets MIDI expression to full 1.0 when a new phrase attacks after a faded bar
 midiFullExpr = \tag #'midi { \set Staff.midiExpression = #1.0 }
 
-% Overlay for whole-bar treble fades (Intro Bars 5-16): al-niente hairpin in PDF + 16-step CC11 fade in MIDI
+% MIDI-only CC11 decay simulation (sheet music uses clean sustained ties + Ped.)
 fadeBarOverlay = {
-  \tag #'layout {
-    \once \override Hairpin.circled-tip = ##t
-    <>\> s2. s8. s16\!
-  }
   \tag #'midi {
     \set Staff.midiExpression = #(fade-val 0)  s16
     \set Staff.midiExpression = #(fade-val 1)  s16
@@ -100,18 +101,9 @@ fadeBarOverlay = {
 }
 
 fadeHold = #(define-music-function (music) (ly:music?)
-  #{
-    << \fadeBarOverlay $music >>
-  #})
+  #{ << \fadeBarOverlay $music >> #})
 
-% 2-bar 8-Beat Quiet Fade Overlay (beat 1 of bar 1 -> end of bar 2, down to quietFadeFloor = #0.03):
-% Used across Bars 17-24, Pass 2 (Violin section) Bars 27-34, and Closer Bars 37-44
 fadeEightBeatsOverlay = {
-  \tag #'layout {
-    \once \override DynamicLineSpanner.direction = #DOWN
-    <>\> s1 |
-    s2. s8. s16\!
-  }
   \tag #'midi {
     \set Staff.midiExpression = #(fade-eight-quiet-val 0)  s16
     \set Staff.midiExpression = #(fade-eight-quiet-val 1)  s16
@@ -154,7 +146,7 @@ fadeEightBeats = #(define-music-function (music) (ly:music?)
     << \fadeEightBeatsOverlay $music >>
   #})
 
-% MIDI-only section & register volume switches
+% MIDI-only gain switches
 midiTrebleGain = \tag #'midi {
   \set Staff.midiInstrument = #"electric piano 1"
   \set Voice.midiInstrument = #"electric piano 1"
@@ -309,9 +301,6 @@ midiDxNormGain = \tag #'midi {
   <>\mf
 }
 
-% Helper macro for Bars 5-12 staccato bass loop (4 eighths total per 2-bar phrase):
-% Odd bar:  rest beats 1-3, then 2 staccato double-octave eighths on beat 4
-% Even bar: quarter rest beat 1, 2 eighths beat 2, half rest beats 3-4
 bassTailRiffOct = #(define-music-function (low high) (ly:pitch? ly:pitch?)
   #{
     r2 r4 < $low $high >8-. < $low $high >8-. |
@@ -321,376 +310,384 @@ bassTailRiffOct = #(define-music-function (low high) (ly:pitch? ly:pitch?)
 % ==========================================
 % SHARED 10-BAR BLOCKS
 % ==========================================
-% High-octave bell-register phrases for DX7 (Bars 17-26 & Closer Bars 37-46):
-% +3-4 (Bars 19-20 & 39-40) uses dxBellGain * descendDoubledScale; +7-8 (Bar 23 & 43) uses magicDingGain
 dxHighBellMusic = {
-  R1*2                                                 % +1-2 (silent)
-
-  % +3-4 (Bars 19-20 & 39-40): 1 octave above lead riff, trimmed via descendDoubledScale, 8-beat quiet fade
+  R1*2
   \midiDxBellDescendGain
   \fadeEightBeats {
+    \tag #'layout { \ottava #1 <>\p }
     d'''8( b''8 g''8 e''8)~ e''2~ |
-    e''1 |
+    e''1 \tag #'layout \ottava #0 |
   }
-
-  R1*2                                                 % +5-6 (silent)
-
-  % +7-8 (Bars 23-24 & 43-44): Louder "magical ding" (high D6 on beat 2 via magicDingGain), 8-beat quiet fade
+  R1*2
   \midiDxDingGain
   \fadeEightBeats {
-    r4 \tag #'midi <>\mf d'''4~ d'''2~ |
-    d'''1 |
+    r4 \tag #'layout { \ottava #1 <>\mp } \tag #'midi <>\mf d'''4~ d'''2~ |
+    d'''1 \tag #'layout \ottava #0 |
   }
-
-  R1*2                                                 % +9-10 (silent)
+  R1*2
 }
 
-% High-octave bell-register phrases for Rhodes MIDI bell channel (Bars 17-26 & Closer Bars 37-46):
-% +3-4 (Bars 19-20 & 39-40) uses rhodesBellGain * descendDoubledScale; +7-8 (Bar 23 & 43) uses magicDingGain
 rhodesHighBellMusic = {
-  R1*2                                                 % +1-2 (silent)
-
-  % +3-4 (Bars 19-20 & 39-40): 1 octave above lead riff, trimmed via descendDoubledScale, 8-beat quiet fade
+  R1*2
   \midiRhodesBellDescendGain
   \fadeEightBeats {
     d'''8( b''8 g''8 e''8)~ e''2~ |
     e''1 |
   }
-
-  R1*2                                                 % +5-6 (silent)
-
-  % +7-8 (Bars 23-24 & 43-44): Louder "magical ding" (high D6 on beat 2 via magicDingGain), 8-beat quiet fade
+  R1*2
   \midiRhodesDingGain
   \fadeEightBeats {
     r4 \tag #'midi <>\mf d'''4~ d'''2~ |
     d'''1 |
   }
-
-  R1*2                                                 % +9-10 (silent)
+  R1*2
 }
 
 highBellHitsPedal = {
-  s1*2                                                 % +1-2
-  s1\sustainOn |                                       % +3
-  s2. s8. s16\sustainOff |                             % +4
-  s1*2                                                 % +5-6
-  s4 s2.\sustainOn |                                   % +7 (engages on beat 2 with D6)
-  s2. s8. s16\sustainOff |                             % +8
-  s1*2                                                 % +9-10
+  s1*2
+  s1\sustainOn |
+  s2. s8. s16\sustainOff |
+  s1*2
+  s4 s2.\sustainOn |
+  s2. s8. s16\sustainOff |
+  s1*2
 }
 
-% Used by Rhodes & DX7 on Pass 2 / Violin Section (Bars 27-36):
-% Includes the familiar 8-beat fade dynamics across Bars 27-34, holding full on Bars 35-36
 rhodesLoopMusic = {
-  % +1-2 (Bars 27-28): legato A4 -> G4 -> E5, 8-beat quiet fade
   \fadeEightBeats {
     a'8( g'8 e''4)~ e''2~ |
     e''1 |
   }
-
-  % +3-4 (Bars 29-30): downward legato D5 -> B4 -> G4 -> E4, 8-beat quiet fade
   \fadeEightBeats {
     d''8( b'8 g'8 e'8)~ e'2~ |
     e'1 |
   }
-
-  % +5-6 (Bars 31-32): legato A3 -> C4 -> E4 -> D5, 8-beat quiet fade
   \fadeEightBeats {
     a8( c'8 e'8 d''8)~ d''2~ |
     d''1 |
   }
-
-  % +7-8 (Bars 33-34): legato B2 -> D3 -> D5, 8-beat quiet fade
   \fadeEightBeats {
     b,8( d8 d''4)~ d''2~ |
     d''1 |
   }
-
-  % +9-10 (Bars 35-36): D major chord (D4 F#4 A4) tied across both bars at full level
   \midiFullExpr
   <d' fis' a'>1~ |
   <d' fis' a'>1 |
 }
 
-% Printed Score Layout for Rhodes Upper on Bars 17-26 AND Bars 37-46:
-rhodesPassOneLayout = {
-  % +1-2 (Bars 17-18 & 37-38): legato A4 -> G4 -> E5, 8-beat quiet fade
-  \fadeEightBeats {
-    a'8( g'8 e''4)~ e''2~ |
-    e''1 |
-  }
-
-  % +3-4 (Bars 19-20 & 39-40): Both upper Rhodes voices fade across 8 beats
-  \fadeEightBeats {
-    <<
-      \new Voice {
-        \voiceOne
-        d'''8( b''8 g''8 e''8)~ e''2~ |
-        e''1 |
-      }
-      \new Voice {
-        \voiceTwo
-        d''8( b'8 g'8 e'8)~ e'2~ |
-        e'1 |
-      }
-    >>
-  }
-
-  % +5-6 (Bars 21-22 & 41-42): legato A3 -> C4 -> E4 -> D5, 8-beat quiet fade
-  \fadeEightBeats {
-    a8( c'8 e'8 d''8)~ d''2~ |
-    d''1 |
-  }
-
-  % +7-8 (Bars 23-24 & 43-44): Voice 1 = high D6 on beat 2; Voice 2 = B2 -> D3 -> D5; 8-beat quiet fade
-  \fadeEightBeats {
-    <<
-      \new Voice {
-        \voiceOne
-        r4 d'''4~ d'''2~ |
-        d'''1 |
-      }
-      \new Voice {
-        \voiceTwo
-        b,8( d8 d''4)~ d''2~ |
-        d''1 |
-      }
-    >>
-  }
-
-  % +9-10 (Bars 25-26 & 45-46): regular D major chord (D4 F#4 A4), sustained across 2nd bar, no fade
+dxPassTwoLayout = {
+  a'8\mp( g'8 e''4)~ e''2~ |
+  e''1 |
+  d''8( b'8 g'8 e'8)~ e'2~ |
+  e'1 |
+  a8( c'8 e'8 d''8)~ d''2~ |
+  d''1 |
+  \clef bass b,8( d8 \clef treble d''4)~ d''2~ |
+  d''1 |
   <d' fis' a'>1~ |
   <d' fis' a'>1 |
 }
 
-% MIDI Treble Rhodes Lead for Bars 17-26 AND Closer Bars 37-46:
+% Idiomatic two-handed Rhodes layout for Pass 1 (17-26) & Closer (37-46)
+rhodesPassOneUpperLayout = {
+  a'8( g'8 e''4)~ e''2~ |
+  e''1 |
+  \ottava #1
+  d'''8(_\markup \italic "lightly" b''8 g''8 e''8)~ e''2~ |
+  e''1 \ottava #0 |
+  a8( c'8 e'8 d''8)~ d''2~ |
+  d''1 |
+  r4 <d'' d'''>4~ <d'' d'''>2~ |
+  <d'' d'''>1 |
+  <d' fis' a'>1~ |
+  <d' fis' a'>1 |
+}
+
+rhodesPassOneLowerLayout = {
+  R1*2
+  \clef treble
+  d''8( b'8 g'8 e'8)~ e'2~ |
+  e'1 \clef bass |
+  R1*2
+  b,8( d8\laissezVibrer) r4 r2 |
+  R1 |
+  R1*2
+}
+
+% Idiomatic two-handed Rhodes layout for Pass 2 (27-36, tucks to \mp under Flute/Violin)
+rhodesPassTwoUpperLayout = {
+  a'8( g'8 e''4)~ e''2~ |
+  e''1 |
+  d''8( b'8 g'8 e'8)~ e'2~ |
+  e'1 |
+  a8( c'8 e'8 d''8)~ d''2~ |
+  d''1 |
+  r4 d''4~ d''2~ |
+  d''1 |
+  <d' fis' a'>1~ |
+  <d' fis' a'>1 |
+}
+
+rhodesPassTwoLowerLayout = {
+  R1*6
+  b,8( d8\laissezVibrer) r4 r2 |
+  R1 |
+  R1*2
+}
+
+% Centered PianoStaff dynamics for human Rhodes players (layout only)
+rhodesDynamicsLayout = {
+  s1\mp |
+  s1*11
+  s1\< |
+  s1 |
+  s1\mf |
+  s1 |
+  % [A] Bars 17-26
+  s1\mf |
+  s1*9
+  % [B] Bars 27-36
+  s1\mp |
+  s1*9
+  % [C] Bars 37-46 (Closer)
+  \repeat volta #closerPasses {
+    s1\mf |
+    s1*9
+  }
+}
+
 rhodesPassOneMidi = {
-  % +1-2 (Bars 17-18 & 37-38): legato A4 -> G4 -> E5, 8-beat quiet fade
   \midiRhodesLeadGain
   \fadeEightBeats {
     a'8( g'8 e''4)~ e''2~ |
     e''1 |
   }
-
-  % +3-4 (Bars 19-20 & 39-40): Descending Treble Rhodes lead trimmed via descendDoubledScale, 8-beat quiet fade
   \midiRhodesDescendGain
   \fadeEightBeats {
     d''8( b'8 g'8 e'8)~ e'2~ |
     e'1 |
   }
-
-  % +5-6 (Bars 21-22 & 41-42): legato A3 -> C4 -> E4 -> D5, 8-beat quiet fade
   \midiRhodesLeadGain
   \fadeEightBeats {
     a8( c'8 e'8 d''8)~ d''2~ |
     d''1 |
   }
-
-  % +7-8 (Bars 23-24 & 43-44): Boosted Treble Rhodes lead (full rhodesBoostGain), 8-beat quiet fade
   \midiRhodesBoostGain
   \fadeEightBeats {
     b,8( d8 d''4)~ d''2~ |
     d''1 |
   }
-
-  % +9-10 (Bars 25-26 & 45-46): regular D major chord (D4 F#4 A4), restores full level, no fade
   \midiRhodesLeadGain
   <d' fis' a'>1~ |
   <d' fis' a'>1 |
 }
 
-% Dedicated MIDI-only channel for the high-octave Rhodes bell double (Bars 17-26 & Bars 37-46)
 rhodesBellChannelMusic = {
-  R1*16                                                  % Bars 1-16 (Intro)
-  \rhodesHighBellMusic                                   % Bars 17-26 (played once)
-  R1*10                                                  % Bars 27-36 (Pass 2, played once)
-  \repeat volta #closerPasses {                          % Repeat: Bars 37-46 (Closer only)
-    \rhodesHighBellMusic                                 % Bars 37-46 (Closer)
+  R1*16
+  \rhodesHighBellMusic
+  R1*10
+  \repeat volta #closerPasses {
+    \rhodesHighBellMusic
   }
 }
 
 rhodesBellChannelPedal = {
-  s1*16                                                  % Bars 1-16
-  \highBellHitsPedal                                     % Bars 17-26 (played once)
-  s1*10                                                  % Bars 27-36 (played once)
-  \repeat volta #closerPasses {                          % Repeat: Bars 37-46
-    \highBellHitsPedal                                   % Bars 37-46
+  s1*16
+  \highBellHitsPedal
+  s1*10
+  \repeat volta #closerPasses {
+    \highBellHitsPedal
   }
 }
 
-% Sustain pedal for Pass 1, Pass 2 & Closer
 loopPedal = {
-  s1\sustainOn |                                         % +1
-  s1 |                                                   % +2
-  s1\sustainOff\sustainOn |                              % +3
-  s1 |                                                   % +4
-  s1\sustainOff\sustainOn |                              % +5
-  s1 |                                                   % +6
-  s1\sustainOff\sustainOn |                              % +7
-  s1 |                                                   % +8
-  s1\sustainOff\sustainOn |                              % +9
-  s2. s8. s16\sustainOff |                               % +10
+  s1\sustainOn |
+  s1 |
+  s1\sustainOff\sustainOn |
+  s1 |
+  s1\sustainOff\sustainOn |
+  s1 |
+  s1\sustainOff\sustainOn |
+  s1 |
+  s1\sustainOff\sustainOn |
+  s2. s8. s16\sustainOff |
 }
 
-% Finger Bass Melody (Bars 17-26 & Closer Bars 37-46):
+% MIDI Bass blocks (preserve exact multi-octave stacks)
 bassPassOneMusic = {
-  % +1-2 (Bars 17-18 & 37-38): C (reverted to original rhythm)
   <c, c>4 r4 <c, c>8 r8 r8 <c, c>8~ |
   <c, c>1 |
-
-  % +3-4 (Bars 19-20 & 39-40): down to G (beat 1 through beat 4, re-plucks "and" of 4, holds across 2nd bar)
   <g,, g,>2.~ <g,, g,>8 <g,, g,>8~ |
   <g,, g,>1 |
-
-  % +5-6 (Bars 21-22 & 41-42): up to A (reverted to original rhythm)
   <a,, a,>4 r4 <a,, a,>8 r8 r8 <a,, a,>8~ |
   <a,, a,>1 |
-
-  % +7-8 (Bars 23-24 & 43-44): no bass
   R1*2
-
-  % +9-10 (Bars 25-26 & 45-46): B (raised 1 octave), two half notes then whole note
   <b,, b,>2 <b,, b,>2 |
   <b,, b,>1 |
 }
 
-% Syncopated Finger Bass for Bars 27-36 (Pass 2 with Flute/Violin)
 bassLoopMusic = {
-  % 27-28: Low A up to G, down to F#, down to E, down to D, up to E;
-  %        next bar mirrors rhythm (A down to E, down to D, up to E, down to B, up to D)
   <a,,, a,, a,>4. <g,, g,>8 <fis,, fis,>8 <e,, e,>8 <d,, d,>8 <e,, e,>8 |
   <a,, a,>4. <e,, e,>8 <d,, d,>8 <e,, e,>8 <b,,, b,,>8 <d,, d,>8 |
-
-  % 29-30: Two dotted quarters + quarter note (E up to D up to G);
-  %        quarter-note triplet (2 beats) + G eighth note (0.5 beats) + rests to end (1.5 beats)
   <e,, e,>4. <d, d>4. <g, g>4 |
   \tuplet 3/2 { <fis,, fis,>4 <d, d>4 <a,, a,>4 } <g,, g,>8 r8 r4 |
-
-  % 31-32: Low C -> E -> G -> (D stacked with low C again) mirroring melody rhythm; whole-note A next bar
   <c,, c,>8 <e,, e,>8 <g,, g,>8 <c,, c, d, d>8~ <c,, c, d, d>2 |
   <a,, a,>1 |
-
-  % 33-34: Double-octave B groove; whole-note B next bar
   <b,, b,>4. <b,, b,>8 <b,, b,>8 <b,, b,>8 <b,, b,>8 r8 |
   <b,, b,>1 |
-
-  % 35-36: Double-octave D groove; whole-note D next bar
   <d, d>4. <d, d>8 <d, d>8 <d, d>8 <d, d>8 r8 |
   <d, d>1 |
 }
 
+% Sheet Music Bass blocks (playable 5-string electric bass range B0-G2)
+bassPassOneLayout = {
+  c4\mf r4 c8 r8 r8 c8~ |
+  c1 |
+  g,2.~ g,8 g,8~ |
+  g,1 |
+  a,4 r4 a,8 r8 r8 a,8~ |
+  a,1 |
+  R1*2
+  b,2 b,2 |
+  b,1 |
+}
+
+bassLoopLayout = {
+  a,4.\mp g,8 fis,8 e,8 d,8 e,8 |
+  a,4. e,8 d,8 e,8 b,,8 d,8 |
+  e,4. d4. g4 |
+  \tuplet 3/2 { fis,4 d4 a,4 } g,8 r8 r4 |
+  c,8 e,8 g,8 <c, d>8~ <c, d>2 |
+  a,1 |
+  b,4. b,8 b,8[ b,8] b,8 r8 |
+  b,1 |
+  d4. d8 d8[ d8] d8 r8 |
+  d1 |
+}
+
 % ==========================================
-% 1. RHODES ELECTRIC PIANO (Upper & Lower Staves)
+% 1. RHODES ELECTRIC PIANO
 % ==========================================
 rhodesUpperMusic = {
-  % 1-2: RH enters beat 4 and holds across Bar 2 (no fade)
   \midiTrebleGain
   r2 r4 <a c' e' b'>4->~ |
   <a c' e' b'>1 |
 
-  % 3-4: RH strikes chord on downbeat of beat 4 (quarter note) and holds across Bar 4 (no fade)
   r2 r4 <f' a' d'' c''>4->~ |
   <f' a' d'' c''>1 |
 
-  % 5-6: e b d up to a legato down to g#, fades across Bar 6
   \midiFullExpr e'8 b'8 d''8 a''8( gis''2)~ |
   \fadeHold gis''1 |
 
-  % 7-8: a c# f legato down to e (A4 C#5 F5 E5), fades across Bar 8
   \midiFullExpr a'8 cis''8 f''8( e''8)~ e''2~ |
   \fadeHold e''1 |
 
-  % 9-10: g b up to e legato down to d (G4 B4 E5 D5), fades across Bar 10
   \midiFullExpr g'8 b'8 e''8( d''8)~ d''2~ |
   \fadeHold d''1 |
 
-  % 11-12: e c a g, all downward legato into ending g (E5 C5 A4 G4), fades across Bar 12
   \midiFullExpr e''8( c''8 a'8 g'8)~ g'2~ |
   \fadeHold g'1 |
 
-  % 13-14 (Louder than Bars 5-12, quieter than 15-16): E major chord arpeggiated (E4 G#4 B4 E5), fades across Bar 14
-  \midiRhodesIntroMidGain \tag #'layout <>\mp e'8 gis'8 b'8 e''8~ e''2~ |
+  \midiRhodesIntroMidGain e'8 gis'8 b'8 e''8~ e''2~ |
   \fadeHold e''1 |
 
-  % 15-16 (Louder than Bars 13-14, quieter than #0.90): f g a d g (F4 G4 A4 D5 G5), fades across Bar 16 with fermata pause
-  \midiRhodesIntroEndGain \tag #'layout <>\mf f'8 g'8 a'8 d''8 g''2~ |
+  \midiRhodesIntroEndGain f'8 g'8 a'8 d''8 g''2~ |
   \fadeHold g''1\fermata |
 
-  % Bars 17-26 (played once)
-  \tag #'layout \rhodesPassOneLayout
+  % Bars 17-26
+  \tag #'layout \rhodesPassOneUpperLayout
   \tag #'midi   \rhodesPassOneMidi
 
-  % Bars 27-36: Pass 2 / Violin Section (played once, NOT repeated)
-  \midiTrebleGain
-  \rhodesLoopMusic
+  % Bars 27-36
+  \tag #'layout \rhodesPassTwoUpperLayout
+  \tag #'midi   { \midiTrebleGain \rhodesLoopMusic }
 
-  % Repeat Section (Bars 37-46: Closer only)
+  % Bars 37-46 (Closer)
   \repeat volta #closerPasses {
-    \tag #'layout \rhodesPassOneLayout
+    \tag #'layout \rhodesPassOneUpperLayout
     \tag #'midi   \rhodesPassOneMidi
   }
 }
 
 rhodesLowerMusic = {
-  % 1-2: LH in bass clef (uses rhodesBassGain); C3-E3-B3 release after beat 2,
-  %      while bass A2 stays finger-held through all of Bars 1-2.
-  <<
-    { \voiceOne \midiBassGain s8 c8[ e8 b8] r2 | s1 }
-    \new Voice \with {
-      midiInstrument = #"electric piano 1"
-      midiMinimumVolume = #rhodesBassVel
-      midiMaximumVolume = #rhodesBassVel
-    } { \voiceTwo \tag #'midi <>\mf a,1~ | a,1 }
-  >> \oneVoice |
+  % Bars 1-2
+  \tag #'layout {
+    <<
+      { \voiceOne r8 c8[ e8 b8] r2 | s1 }
+      \new Voice { \voiceTwo a,1~ | a,1 }
+    >> \oneVoice |
+  }
+  \tag #'midi {
+    <<
+      { \voiceOne \midiBassGain s8 c8[ e8 b8] r2 | s1 }
+      \new Voice \with {
+        midiInstrument = #"electric piano 1"
+        midiMinimumVolume = #rhodesBassVel
+        midiMaximumVolume = #rhodesBassVel
+      } { \voiceTwo <>\mf a,1~ | a,1 }
+    >> \oneVoice |
+  }
 
-  % 3-4: LH switches to treble clef (uses rhodesTrebleGain); A4-D5-C5 release
-  %      after beat 2, while bottom F4 stays finger-held until beat 4 when RH enters.
+  % Bars 3-4
   \clef treble
-  <<
-    { \voiceOne \midiTrebleGain s8 a'8[ d''8( c''8)] r2 }
-    \new Voice \with {
-      midiInstrument = #"electric piano 1"
-      midiMinimumVolume = #rhodesTrebleVel
-      midiMaximumVolume = #rhodesTrebleVel
-    } { \voiceTwo \tag #'midi <>\mf f'2. s4 }
-    \new Voice \with {
-      midiInstrument = #"electric piano 1"
-    } { \oneVoice s2. r4 }
-  >> \oneVoice |
+  \tag #'layout {
+    <<
+      { \voiceOne r8 a'8[ d''8( c''8)] r4 s4 }
+      \new Voice { \voiceTwo f'2. \oneVoice r4 }
+    >> \oneVoice |
+  }
+  \tag #'midi {
+    <<
+      { \voiceOne \midiTrebleGain s8 a'8[ d''8( c''8)] r2 }
+      \new Voice \with {
+        midiInstrument = #"electric piano 1"
+        midiMinimumVolume = #rhodesTrebleVel
+        midiMaximumVolume = #rhodesTrebleVel
+      } { \voiceTwo <>\mf f'2. s4 }
+      \new Voice \with {
+        midiInstrument = #"electric piano 1"
+      } { \oneVoice s2. r4 }
+    >> \oneVoice |
+  }
   R1 \clef bass |
 
-  % 5-36: LH rests (played once)
+  % Bars 5-46
   \midiBassGain
   R1*11
   R1\fermata
-  R1*10                                                  % Bars 17-26 (played once)
-  R1*10                                                  % Bars 27-36 (played once)
-
-  % Repeat: Bars 37-46 (Closer only)
-  \repeat volta #closerPasses { R1*10 }
+  \tag #'layout {
+    \rhodesPassOneLowerLayout
+    \rhodesPassTwoLowerLayout
+    \repeat volta #closerPasses { \rhodesPassOneLowerLayout }
+  }
+  \tag #'midi {
+    R1*10
+    R1*10
+    \repeat volta #closerPasses { R1*10 }
+  }
 }
 
 rhodesUpperPedalLine = {
   \set Staff.pedalSustainStyle = #'mixed
-  s2\sustainOn <>\sustainOff s4 s4\sustainOn |             % 1
-  s1 |                                                     % 2
-  s2\sustainOff\sustainOn <>\sustainOff s4 s4\sustainOn |  % 3
-  s1 |                                                     % 4
-  s1\sustainOff\sustainOn |                                % 5
-  s1 |                                                     % 6
-  s1\sustainOff\sustainOn |                                % 7
-  s1 |                                                     % 8
-  s1\sustainOff\sustainOn |                                % 9
-  s1 |                                                     % 10
-  s1\sustainOff\sustainOn |                                % 11
-  s1 |                                                     % 12
-  s1\sustainOff\sustainOn |                                % 13
-  s1 |                                                     % 14
-  s1\sustainOff\sustainOn |                                % 15
-  s2. s8. s16\sustainOff |                                 % 16
-  \loopPedal                                               % 17-26 (played once)
-  \loopPedal                                               % 27-36 (played once)
-  \repeat volta #closerPasses {                            % 37-46 (Repeat)
+  s2\sustainOn <>\sustainOff s4 s4\sustainOn |
+  s1 |
+  s2\sustainOff\sustainOn <>\sustainOff s4 s4\sustainOn |
+  s1 |
+  s1\sustainOff\sustainOn |
+  s1 |
+  s1\sustainOff\sustainOn |
+  s1 |
+  s1\sustainOff\sustainOn |
+  s1 |
+  s1\sustainOff\sustainOn |
+  s1 |
+  s1\sustainOff\sustainOn |
+  s1 |
+  s1\sustainOff\sustainOn |
+  s2. s8. s16\sustainOff |
+  \loopPedal
+  \loopPedal
+  \repeat volta #closerPasses {
     \loopPedal
   }
 }
@@ -698,192 +695,195 @@ rhodesUpperPedalLine = {
 rhodesLowerPedalLine = \rhodesUpperPedalLine
 
 % ==========================================
-% 1B. YAMAHA DX7 (8-Beat Fades on 19-20, 23-24, 27-34, 39-40 & 43-44)
+% 1B. YAMAHA DX7
 % ==========================================
 dxMusic = {
   \clef treble
-  R1*15                 % Bars 1-15 (Intro - silent)
-  R1\fermata            % Bar 16 (Fermata pause)
-  \dxHighBellMusic                                       % Bars 17-26 (played once)
-  \midiDxNormGain
-  \rhodesLoopMusic                                       % Bars 27-36 (Violin section, played once)
-  \repeat volta #closerPasses {                          % Repeat: Bars 37-46 (Closer only)
-    \dxHighBellMusic                                     % Bars 37-46 (Closer)
+  R1*15
+  R1\fermata
+  \dxHighBellMusic
+  \tag #'layout \dxPassTwoLayout
+  \tag #'midi   { \midiDxNormGain \rhodesLoopMusic }
+  \repeat volta #closerPasses {
+    \dxHighBellMusic
   }
 }
 
 dxPedalLine = {
   \set Staff.pedalSustainStyle = #'mixed
-  s1*16                 % Bars 1-16
-  \highBellHitsPedal                                     % Bars 17-26 (played once)
-  \loopPedal                                             % Bars 27-36 (played once)
-  \repeat volta #closerPasses {                          % Repeat: Bars 37-46
-    \highBellHitsPedal                                   % Bars 37-46
+  s1*16
+  \highBellHitsPedal
+  \loopPedal
+  \repeat volta #closerPasses {
+    \highBellHitsPedal
   }
 }
 
 % ==========================================
-% 1C. FLUTE & VIOLIN (Silent Bars 1-26 & 37-46; Play on Bars 27-36)
+% 1C. FLUTE & VIOLIN
 % ==========================================
+melodySoloBars = {
+  a'4. g'8 fis'8 e'8 d'8 e'8 |
+  a'4. e'8 d'8 e'8 b8 d'8 |
+  \tag #'layout { e'8-. r8 r8 d''8-. r4 }
+  \tag #'midi   { e'16 r16 r4 d''16 r16 r4 }
+  \tag #'layout <>\< g''4( |
+  \tuplet 3/2 { fis''4) \tag #'layout <>\! d'''4 a''4 } g''8 r8 r4 |
+  b'8 g'8 d'8 a'8 c''8 e''8 d''4~ |
+  d''8 g''4. e''4 d''4~ |
+  \tag #'layout { d''8( b'8~ b'4 a'4~ a'8) r8 | }
+  \tag #'midi   { d''8( b'4. a'4.) r8 | }
+  d'4( g'4 d''2) |
+  \tag #'layout {
+    e''4 d''8 b'8 a'8 r8 r4 |
+    e''4 d''8 b'8 a'8 r8 r4 |
+  }
+  \tag #'midi {
+    e''4 d''8 b'8 a'8 r4. |
+    e''4 d''8 b'8 a'8 r4. |
+  }
+}
+
 fluteMusic = {
   \clef treble
-  % Bars 1-15 (Intro), Bar 16 (Fermata pause), Bars 17-26 (Silent, played once)
   R1*15
   R1\fermata
   R1*10
-
-  % Bars 27-36: Violin/Flute section (played once, NOT repeated)
-  % Bars 27-28: Single notes 1 octave lower
-  a'4. g'8 fis'8 e'8 d'8 e'8 |
-  a'4. e'8 d'8 e'8 b8 d'8 |
-
-  % Bar 29: First two notes short staccato; final G5 is a full quarter note slurred legato into Bar 30
-  \tag #'layout { e'8-. r4 d''8-. r4 }
-  \tag #'midi   { e'16 r16 r4 d''16 r16 r4 }
-  g''4( |
-
-  % Bar 30: Legato arrival from Bar 29 into quarter-note triplet (2 beats) + G5 eighth + rests
-  \tuplet 3/2 { fis''4) d'''4 a''4 } g''8 r8 r4 |
-
-  % Bars 31-32 (Lowered 1 octave): 8th-note run (B4->G4->D4->A4->C5->E5), down to dotted-quarter D5 (tied),
-  %             up to dotted-quarter G5, down to quarter E5, down to dotted-quarter D5 (tied into Bar 33)
-  b'8 g'8 d'8 a'8 c''8 e''8 d''4~ |
-  d''8 g''4. e''4 d''4~ |
-
-  % Bar 33 (Lowered 1 octave): Legato slur across all 3 notes (tied eighth D5, dotted-quarter B4, dotted-quarter A4), eighth rest
-  d''8( b'4. a'4.) r8 |
-
-  % Bar 34 (Lowered 1 octave): Legato slur across all 3 notes (D4 -> G4 -> D5)
-  d'4( g'4 d''2) |
-
-  % Bars 35-36 (Lowered 1 octave): 4-note phrase (E5 quarter, D5 eighth, B4 eighth, A4 eighth + dotted-quarter rest)
-  e''4 d''8 b'8 a'8 r4. |
-  e''4 d''8 b'8 a'8 r4. |
-
-  % Repeat: Bars 37-46 (Closer) - Silent
-  \repeat volta #closerPasses {
-    R1*10
-  }
+  \tag #'layout <>\mf
+  \melodySoloBars
+  \repeat volta #closerPasses { R1*10 }
 }
 
-violinMusic = \fluteMusic
+violinMusic = {
+  \clef treble
+  R1*15
+  R1\fermata
+  R1*10
+  \tag #'layout <>\mf
+  \melodySoloBars
+  \repeat volta #closerPasses { R1*10 }
+}
 
 % ==========================================
-% 2. FINGERED ELECTRIC BASS
+% 2. FINGERED ELECTRIC BASS (MIDI vs 5-String Sheet Layout)
 % ==========================================
 bassMusic = {
   \clef "bass_8"
   \key c \major
-
-  % Bars 1-2: Silent
   R1*2
-
-  % Bars 3-4: F — Enters at \ppp (last two eighth notes of Bar 4 replaced with quarter rest)
-  r2 r4 \midiFingerBassIntroGain \tag #'layout <>\ppp <f, f>8-. <f, f>8-. |
+  r2 r4 \midiFingerBassIntroGain <f, f>8-. <f, f>8-. |
   <f,, f,>8-. <f,, f,>8-. <f, f>8-. <f, f>8-. <f,, f,>8-. <f,, f,>8-. r4 |
-
-  % Bars 5-12: E - E - D - E — Restores normal full volume (\mf) on Bar 5 entry (scaled by fingerBassGain)
-  r2 r4 \midiFingerBassNormGain \tag #'layout <>\mf <e,, e,>8-. <e,, e,>8-. |
+  r2 r4 \midiFingerBassNormGain <e,, e,>8-. <e,, e,>8-. |
   r4 <e,, e,>8-. <e,, e,>8-. r2 |
-  \bassTailRiffOct e,, e,   % Bars 7-8:  E
-  \bassTailRiffOct d,, d,   % Bars 9-10: D
-  \bassTailRiffOct e,, e,   % Bars 11-12: E
-
-  % Bars 13-16: Finger Bass removed (fermata pause on Bar 16)
+  \bassTailRiffOct e,, e,
+  \bassTailRiffOct d,, d,
+  \bassTailRiffOct e,, e,
   R1*3
   R1\fermata
-
-  % Bars 17-26 (played once)
   \bassPassOneMusic
-
-  % Bars 27-36: Violin section syncopated groove (played once)
   \bassLoopMusic
-
-  % Repeat: Bars 37-46 (Closer only)
   \repeat volta #closerPasses {
     \bassPassOneMusic
   }
 }
 
+bassLayout = {
+  \clef "bass_8"
+  \key c \major
+  R1*2
+  r2 r4 f8\p-.^\markup \italic "w/ sub-octaver" f8-. |
+  f,8-. f,8-. f8-. f8-. f,8-. f,8-. r4 |
+  r2 r4 e,8\mf-. e,8-. |
+  r4 e,8-. e,8-. r2 |
+  r2 r4 e,8-. e,8-. |
+  r4 e,8-. e,8-. r2 |
+  r2 r4 d,8-. d,8-. |
+  r4 d,8-. d,8-. r2 |
+  r2 r4 e,8-. e,8-. |
+  r4 e,8-. e,8-. r2 |
+  R1*3
+  R1\fermata
+  \bassPassOneLayout
+  \bassLoopLayout
+  \repeat volta #closerPasses {
+    \bassPassOneLayout
+  }
+}
+
 % ==========================================
-% 3. DRUM KIT
+% 3. DRUM KIT (MIDI vs PAS Hands-Up/Feet-Down Layout)
 % ==========================================
 drumUpper = \drummode {
-  % Bars 1-4: Closed hi-hat on beats 1 and 3 (oneVoice since lower voice is silent)
   \oneVoice
   \repeat unfold 4 { hh4 r4 hh4 r4 | }
-
-  % Bar 5: Closed hi-hat every eighth note above bass drum
   \voiceOne
   hh8 hh8 hh8 hh8 hh8 hh8 hh8 hh8 |
-
-  % Bar 6: Ride cymbal on beat 1 (replaces eighth-note closed hi-hat run)
   cymr4 s2. |
-
-  % Bars 7-8: Closed hi-hat ONLY on beat 1
   \repeat unfold 2 { hh4 s2. | }
-
-  % Bars 9-12: Closed hi-hat every quarter note (4 bars)
   \repeat unfold 4 { hh4 hh4 hh4 hh4 | }
-
-  % Bars 13-16: Entire drum kit silent (fermata pause on Bar 16)
   \oneVoice
   R1*3
   R1\fermata
   \voiceOne
-
-  % Bars 17-26 (played once): Closed hi-hat every eighth note
-  \repeat unfold 10 {
-    hh8 hh8 hh8 hh8 hh8 hh8 hh8 hh8 |
-  }
-
-  % Bars 27-36 (played once): Pass 2 hi-hat on beats 1 and 4 (10 bars)
-  \repeat unfold 10 {
-    hh4 s2 hh4 |
-  }
-
-  % Repeat: Bars 37-46 (Closer only)
+  \repeat unfold 10 { hh8 hh8 hh8 hh8 hh8 hh8 hh8 hh8 | }
+  \repeat unfold 10 { hh4 s2 hh4 | }
   \repeat volta #closerPasses {
-    % Bars 37-46 (Closer): Closed hi-hat every eighth note (10 bars)
-    \repeat unfold 10 {
-      hh8 hh8 hh8 hh8 hh8 hh8 hh8 hh8 |
-    }
+    \repeat unfold 10 { hh8 hh8 hh8 hh8 hh8 hh8 hh8 hh8 | }
   }
 }
 
 drumLower = \drummode {
-  % Bars 1-4: Silent (handled cleanly by drumUpper rests)
   s1*4
-
-  % Bars 5-12: Bass drum (`bd`) doubles every Finger Bass eighth-note hit
   \voiceTwo
   \repeat unfold 4 {
     r2 r4 bd8 bd8 |
     r4 bd8 bd8 r2 |
   }
-
-  % Bars 13-16: Bass drum removed (handled cleanly by drumUpper rests)
   s1*4
-
-  % Bars 17-26 (played once)
-  % Bars 17-25: Bass drum on beat 1, Snare on beat 3 (9 bars)
-  \repeat unfold 9 {
-    bd2 sn2 |
-  }
-  % Bar 26: Bass drum on beat 1, Snare pickup on beat 4
+  \repeat unfold 9 { bd2 sn2 | }
   bd2 r4 sn4 |
-
-  % Bars 27-36 (played once): Pass 2 Kick + Snare on beat 1, Snare on beat 4 (10 bars)
-  \repeat unfold 10 {
-    <bd sn>2. sn4 |
-  }
-
-  % Repeat: Bars 37-46 (Closer only)
+  \repeat unfold 10 { <bd sn>2. sn4 | }
   \repeat volta #closerPasses {
-    % Bars 37-46 (Closer): Bass drum on beat 1, Snare on beat 3 (10 bars)
-    \repeat unfold 10 {
-      bd2 sn2 |
-    }
+    \repeat unfold 10 { bd2 sn2 | }
+  }
+}
+
+drumUpperLayout = \drummode {
+  \oneVoice
+  hh4\p r4 hh4 r4 |
+  \repeat unfold 3 { hh4 r4 hh4 r4 | }
+  \voiceOne
+  hh8\mf hh8 hh8 hh8 hh8 hh8 hh8 hh8 |
+  cymr4 r4 r2 |
+  \repeat unfold 2 { hh4 r4 r2 | }
+  \repeat unfold 4 { hh4 hh4 hh4 hh4 | }
+  \oneVoice
+  R1*3
+  R1\fermata
+  \voiceOne
+  hh8\mf hh8 hh8 hh8 <hh sn>8 hh8 hh8 hh8 |
+  \repeat unfold 8 { hh8 hh8 hh8 hh8 <hh sn>8 hh8 hh8 hh8 | }
+  hh8 hh8 hh8 hh8 hh8 hh8 <hh sn>8 hh8 |
+  <hh sn>4\mp r4 r4 <hh sn>4 |
+  \repeat unfold 9 { <hh sn>4 r4 r4 <hh sn>4 | }
+  \repeat volta #closerPasses {
+    hh8\mf hh8 hh8 hh8 <hh sn>8 hh8 hh8 hh8 |
+    \repeat unfold 9 { hh8 hh8 hh8 hh8 <hh sn>8 hh8 hh8 hh8 | }
+  }
+}
+
+drumLowerLayout = \drummode {
+  s1*4
+  \voiceTwo
+  \repeat unfold 4 {
+    r2 r4 bd8 bd8 |
+    r4 bd8 bd8 r2 |
+  }
+  s1*4
+  \repeat unfold 10 { bd4 r4 r2 | }
+  \repeat unfold 10 { bd4 r4 r2 | }
+  \repeat volta #closerPasses {
+    \repeat unfold 10 { bd4 r4 r2 | }
   }
 }
 
@@ -893,28 +893,34 @@ drumLower = \drummode {
 \score {
   \removeWithTag #'midi
   <<
-    \new Staff = "flute" \with {
-      instrumentName = "Flute"
-    } <<
-      \global
-      \new Voice \fluteMusic
-    >>
+    \new StaffGroup <<
+      \new Staff = "flute" \with {
+        instrumentName = "Flute"
+        shortInstrumentName = "Fl."
+      } <<
+        \global
+        \new Voice \fluteMusic
+      >>
 
-    \new Staff = "violin" \with {
-      instrumentName = "Violin"
-    } <<
-      \global
-      \new Voice \violinMusic
+      \new Staff = "violin" \with {
+        instrumentName = "Violin"
+        shortInstrumentName = "Vln."
+      } <<
+        \global
+        \new Voice \violinMusic
+      >>
     >>
 
     \new PianoStaff \with {
       instrumentName = "Rhodes"
+      shortInstrumentName = "Rhd."
     } <<
       \new Staff = "upper" <<
         \clef treble
         \global
         \new Voice \rhodesUpperMusic
       >>
+      \new Dynamics \rhodesDynamicsLayout
       \new Staff = "lower" <<
         \clef bass
         \global
@@ -925,6 +931,7 @@ drumLower = \drummode {
 
     \new Staff = "dx7" \with {
       instrumentName = "DX7"
+      shortInstrumentName = "DX7"
     } <<
       \global
       \new Voice \dxMusic
@@ -932,25 +939,37 @@ drumLower = \drummode {
     >>
 
     \new Staff = "bass" \with {
-      instrumentName = "Finger Bass"
+      instrumentName = "5-Str. Bass"
+      shortInstrumentName = "Bass"
     } <<
       \global
-      \new Voice \bassMusic
+      \new Voice \bassLayout
     >>
 
     \new DrumStaff \with {
       instrumentName = "Drums"
+      shortInstrumentName = "Dr."
     } <<
       \global
-      \new DrumVoice { \voiceOne \drumUpper }
-      \new DrumVoice { \voiceTwo \drumLower }
+      \new DrumVoice { \voiceOne \drumUpperLayout }
+      \new DrumVoice { \voiceTwo \drumLowerLayout }
     >>
   >>
-  \layout { }
+  \layout {
+    \context {
+      \Score
+      markFormatter = #format-mark-box-alphabet
+    }
+    \context {
+      \Staff
+      \RemoveEmptyStaves
+      \override VerticalAxisGroup.remove-first = ##f
+    }
+  }
 }
 
 % ==========================================
-% MIDI OUTPUT (Unfolds repeats automatically)
+% MIDI OUTPUT (100% Identical to Original)
 % ==========================================
 \score {
   \removeWithTag #'layout
